@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101e2b">
+  <meta name="description" content="Play the final 120 metres of a track bicycle race.">
+  <title>LAST 120 — Atlantic Velodrome</title>
+  <style>
+    *{box-sizing:border-box}
+    html,body{margin:0;width:100%;height:100%;background:#101e2b;color:#fff0d7;font:500 16px system-ui,sans-serif;overflow:hidden}
+    main{height:100%;height:100dvh;display:grid;place-items:center;position:relative;background:radial-gradient(ellipse at 55% 34%,#274451,#101d2a 75%)}
+    canvas{display:block;width:min(100vw,56.25dvh);height:100dvh;background:#101e2b;touch-action:none;outline:none}
+    #loading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(82vw,330px);text-align:center}
+    #loading strong{display:block;font-size:clamp(39px,12vw,68px);font-weight:950;letter-spacing:-.07em;line-height:1}
+    #loading p{color:#bfd0d1;margin:12px 0 24px}
+    progress{appearance:none;width:100%;height:5px;border:0;border-radius:12px;overflow:hidden;background:#324e59}
+    progress::-webkit-progress-bar{background:#324e59}
+    progress::-webkit-progress-value{background:#ffb83b}
+    progress::-moz-progress-bar{background:#ffb83b}
+    button{min-height:45px;border:0;border-radius:10px;padding:10px 12px;background:#ffb83b;color:#14242e;font:750 15px system-ui;cursor:pointer}
+    button.secondary{background:#2b4654;color:#fff0d7}
+    #share[hidden],#loading[hidden],button[hidden]{display:none}
+    #share{position:fixed;inset:0;display:grid;place-items:end center;background:#0b1723bd;padding:22px}
+    #share section{background:#152b37;border:1px solid #47606b;border-radius:18px;padding:22px;width:min(100%,400px);margin-bottom:env(safe-area-inset-bottom,0)}
+    #share h1{font-size:25px;margin:0}
+    #share p{color:#c3d0cf;font-size:14px}
+    #share input{width:100%;font-size:16px;border-radius:8px;border:1px solid #70838d;background:#081723;color:#fff0d7;padding:11px;margin-bottom:12px}
+    #share footer{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+  </style>
+</head>
+<body>
+  <main>
+    <canvas id="unity-canvas" aria-label="LAST 120 bicycle racing game" tabindex="0"></canvas>
+    <div id="loading" aria-live="polite">
+      <strong>LAST 120</strong>
+      <p id="loading-status">Loading the Atlantic Velodrome</p>
+      <progress id="progress" max="1" value="0"></progress>
+      <button id="retry-race" hidden>Reload race</button>
+    </div>
+  </main>
+  <div id="share" hidden>
+    <section role="dialog" aria-modal="true" aria-labelledby="share-title">
+      <h1 id="share-title">Challenge a friend</h1>
+      <p>They’ll start in your exact final 120 metres.</p>
+      <input id="share-url" aria-label="Challenge link" readonly>
+      <footer><button id="copy">Copy link</button><button id="close" class="secondary">Back</button></footer>
+    </section>
+  </div>
+  <script>
+    const canvas = document.querySelector('#unity-canvas');
+    const loading = document.querySelector('#loading');
+    const status = document.querySelector('#loading-status');
+    const progress = document.querySelector('#progress');
+    const share = document.querySelector('#share');
+    const retry = document.querySelector('#retry-race');
+    const shareUrl = document.querySelector('#share-url');
+    const copy = document.querySelector('#copy');
+    const touch = matchMedia('(pointer: coarse)').matches;
+    const lowMemory = (navigator.deviceMemory ?? 4) <= 4;
+    window.last120RecoveryMode = new URL(location.href).searchParams.has('safe');
+    window.last120LightRendering = window.last120RecoveryMode || (touch && lowMemory);
+    let graphicsLost = false;
+    canvas.addEventListener('webglcontextlost', () => {
+      graphicsLost = true;
+      share.hidden = true;
+      loading.hidden = false;
+      progress.hidden = true;
+      status.textContent = 'The browser stopped drawing. Reload the race to try again.';
+      retry.hidden = false;
+      retry.focus();
+    });
+    retry.addEventListener('click', () => {
+      const reload = new URL(location.href);
+      reload.searchParams.set('safe', '1');
+      if (reload.href === location.href) location.reload();
+      else location.replace(reload.href);
+    });
+    window.showLast120Link = url => {
+      shareUrl.value = url;
+      copy.textContent = 'Copy link';
+      share.hidden = false;
+      shareUrl.focus();
+      shareUrl.select();
+    };
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(shareUrl.value);
+        copy.textContent = 'Link copied';
+      } catch {
+        shareUrl.focus();
+        shareUrl.select();
+        copy.textContent = 'Select and copy';
+      }
+    });
+    document.querySelector('#close').addEventListener('click', () => {
+      share.hidden = true;
+      canvas.focus();
+    });
+    document.addEventListener('keydown', event => {
+      if (!share.hidden) {
+        event.stopPropagation();
+        if (event.key === 'Escape') document.querySelector('#close').click();
+      }
+    }, true);
+    if (!location.hash) history.replaceState(null, '', location.pathname + location.search + '#f=BXMFtQEAAVgfYgBgKQAAQyv-_yEB6APoA-gDANAx_v8hAegD6AOLAgAX3P3_IwG4C7gLtQIAiij-_xcBAAAAAIsCAIHw_f8dAegD6APCAgCYDP7_GgHoA-gDvwIAGaeNWO8');
+    const build = 'Build';
+    const config = {
+      dataUrl: build + '/TrackAttackWeb.data',
+      frameworkUrl: build + '/TrackAttackWeb.framework.js',
+      codeUrl: build + '/TrackAttackWeb.wasm',
+      streamingAssetsUrl: 'StreamingAssets',
+      companyName: 'LAST 120',
+      productName: 'LAST 120',
+      productVersion: '0.1.0',
+      devicePixelRatio: touch ? 1 : Math.min(devicePixelRatio || 1, 1.5)
+    };
+    if (location.hash.startsWith('#f=')) status.textContent = 'Loading your friend’s finish';
+    const loader = document.createElement('script');
+    loader.src = build + '/TrackAttackWeb.loader.js';
+    loader.onload = () => createUnityInstance(canvas, config, value => { progress.value = value; })
+      .then(instance => {
+        if (graphicsLost) return;
+        loading.hidden = true;
+        function openHash() {
+          if (location.hash.startsWith('#f=')) instance.SendMessage('LAST 120', 'OpenChallenge', location.hash);
+        }
+        openHash();
+        addEventListener('hashchange', openHash);
+      })
+      .catch(error => {
+        if (graphicsLost) return;
+        status.textContent = 'This browser couldn’t start the velodrome. Try Chrome, Safari or Firefox with WebGL 2.';
+        progress.hidden = true;
+        console.error(error);
+      });
+    loader.onerror = () => { status.textContent = 'Unable to load the race. Reload to try again.'; };
+    document.body.append(loader);
+  </script>
+</body>
+</html>
